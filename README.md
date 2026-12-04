@@ -15,44 +15,34 @@ Interactive quiz builder for 99 Group teams (Rumah123 / 99.co). Enter a PropTech
 - Next.js (App Router), React, TypeScript
 - Tailwind CSS, Lucide icons
 
-## Getting started
+## Getting started (Vercel)
+
+This app is designed to run on **Vercel**.
 
 ### Prerequisites
 
-- Node.js 18+ recommended
-- npm
+- Node.js 18+ recommended (for local tooling only)
+- A Vercel account (and the [Vercel CLI](https://vercel.com/docs/cli) if deploying from terminal)
 
-### Install
+### Deploy
+
+1. Push this repo to GitHub and import it at [vercel.com/new](https://vercel.com/new), or run `npx vercel` from the project root.
+2. In Vercel → Project → **Settings → Environment Variables**, add:
+   - `GEMINI_API_KEY` (optional): enables live quiz generation via the Gemini API. Without it, the app uses Demo Mode.
+   - `GEMINI_MODEL` (optional): model name (default: `gemini-3.1-flash-lite`).
+3. Redeploy after saving env vars.
+
+### Local development (optional)
+
+If you need to run locally for development:
 
 ```bash
 npm install
-```
-
-### Environment variables
-
-Copy `.env.example` to `.env.local` and fill in values if you want live AI generation:
-
-```bash
 cp .env.example .env.local
-```
-
-- `GEMINI_API_KEY` (optional): enables live quiz generation via the Gemini API. Without it, the app uses Demo Mode.
-- `GEMINI_MODEL` (optional): model name (default: `gemini-3.1-flash-lite`).
-
-### Run locally
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-### Build
-
-```bash
-npm run build
-npm run start
-```
+Open [http://localhost:3000](http://localhost:3000). Production hosting should use Vercel.
 
 ## API
 
