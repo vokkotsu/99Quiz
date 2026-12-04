@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 99Quiz (99 Group Employee Quiz Builder)
 
-## Getting Started
+Interactive quiz builder for 99 Group teams (Rumah123 / 99.co). Enter a PropTech/real-estate topic and generate scenario-based multiple-choice quizzes for HR, L&D, or team leads.
 
-First, run the development server:
+## Features
+
+- Quiz config: topic input + quick picks, number of questions (3/5/10), difficulty (Junior/Intermediate/Senior), region focus (Indonesia SG/General)
+- Quiz player: progress bar, score tracking, instant feedback (correct/wrong), “99 Group Pro-Tip” explanation, next question flow
+- Results: score + badge, review breakdown, copy quiz as Markdown/Slack, create another quiz
+- API route `POST /api/generate-quiz` returns strict JSON for quizzes
+- Demo Mode: if `OPENAI_API_KEY` is not set, a sample quiz is returned (so the app still works)
+
+## Tech stack
+
+- Next.js (App Router), React, TypeScript
+- Tailwind CSS, Lucide icons
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18+ recommended
+- npm
+
+### Install
+
+```bash
+npm install
+```
+
+### Environment variables
+
+Copy `.env.example` to `.env.local` and fill in values if you want live AI generation:
+
+```bash
+cp .env.example .env.local
+```
+
+- `OPENAI_API_KEY` (optional): enables live quiz generation via the OpenAI API. Without it, the app uses Demo Mode.
+
+### Run locally
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Build
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm run start
+```
 
-## Learn More
+## API
 
-To learn more about Next.js, take a look at the following resources:
+`POST /api/generate-quiz`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Body (JSON):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```json
+{
+  "topic": "Property market updates in Jakarta & Jabodetabek",
+  "difficulty": "Intermediate",
+  "region": "Indonesia (Rumah123 / 99.co)",
+  "numQuestions": 5
+}
+```
 
-## Deploy on Vercel
+Response: quiz JSON (`quizTitle`, `topic`, `difficulty`, `questions[]`) plus `mode` (`demo` or `live`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Keep secrets in `.env.local` (ignored by git). Do not commit API keys.
+- This project was customized for 99 Group branding/colors.
+
+## License
+
+Private/internal use unless stated otherwise.
