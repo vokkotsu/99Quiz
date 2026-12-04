@@ -1,5 +1,5 @@
-import QuizApp from "@/components/QuizApp";
+import QuizContainer from "@/components/quiz/QuizContainer";
 
 export default function Home() {
-  return <QuizApp />;
+  return <QuizContainer />;
 }
