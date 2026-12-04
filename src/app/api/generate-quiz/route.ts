@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { QuizConfig } from "@/types/quiz";
 import { generateQuizWithGemini } from "@/services/geminiQuizService";
 
+export const maxDuration = 30;
+
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as Partial<QuizConfig> & {
