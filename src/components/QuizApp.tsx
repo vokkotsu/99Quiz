@@ -421,7 +421,7 @@ export default function QuizApp() {
               <p className="mt-2 text-lg font-semibold text-[#10B981]">{badge}</p>
               {quiz.mode === "demo" && (
                 <p className="mt-2 text-xs text-slate-500">
-                  Demo mode (no API key configured). Set OPENAI_API_KEY to generate live quizzes.
+                  Demo mode (no API key configured). Set GEMINI_API_KEY to generate live quizzes.
                 </p>
               )}
             </div>

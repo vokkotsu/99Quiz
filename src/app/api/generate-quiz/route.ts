@@ -105,6 +105,14 @@ function buildDemoQuiz(topic: string, difficulty: string): QuizData {
   };
 }
 
+function extractJson(text: string): string {
+  const trimmed = text.trim();
+  // Try to extract from markdown code block
+  const codeBlock = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (codeBlock?.[1]) return codeBlock[1].trim();
+  return trimmed;
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -114,15 +122,11 @@ export async function POST(request: Request) {
     const numQuestions = Number(body.numQuestions || 5);
 
     if (!topic) {
-      return NextResponse.json(
-        { error: "Topic is required." },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Topic is required." }, { status: 400 });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
     if (!apiKey) {
-      // Demo mode
       const demo = buildDemoQuiz(topic, difficulty);
       const trimmed = {
         ...demo,
@@ -131,7 +135,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...trimmed, mode: "demo" });
     }
 
-    const systemPrompt = `You are a Senior Real Estate & PropTech L&D Trainer at 99 Group (operator of 99.co and Rumah123). Generate practical, scenario-based quiz questions for employees (agents, L&D, team leads). Avoid generic trivia. Focus on practical real estate sales skills, digital marketing, mortgage basics (e.g., KPR in Indonesia context when relevant), or regional market dynamics. Return strictly valid JSON matching this schema:
+    const systemInstruction = `You are a Senior Real Estate & PropTech L&D Trainer at 99 Group (operator of 99.co and Rumah123). Generate practical, scenario-based quiz questions for employees (agents, L&D, team leads). Avoid generic trivia. Focus on practical real estate sales skills, digital marketing, mortgage basics (e.g., KPR in Indonesia context when relevant), or regional market dynamics.`;
+
+    const userPrompt = `Create a quiz with these settings:
+- Topic: ${topic}
+- Difficulty: ${difficulty}
+- Region focus: ${region}
+- Number of questions: ${numQuestions}
+
+Return ONLY valid JSON (no markdown, no extra text) matching this exact schema:
 {
   "quizTitle": "string",
   "topic": "string",
@@ -146,52 +158,63 @@ export async function POST(request: Request) {
     }
   ]
 }
-Rules: questions.length must equal the requested number. correctAnswerIndex is 0-3. explanation should be a concise '99 Group Pro-Tip' style note tied to property industry context.`;
+Rules: questions.length must equal the requested number. correctAnswerIndex is 0-3. explanation should be a concise "99 Group Pro-Tip" style note tied to property industry context.`;
 
-    const userPrompt = `Create a quiz with these settings:
-- Topic: ${topic}
-- Difficulty: ${difficulty}
-- Region focus: ${region}
-- Number of questions: ${numQuestions}
+    const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-Return JSON only.`;
-
-    const resp = await fetch("https://api.openai.com/v1/chat/completions", {
+    const resp = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-        temperature: 0.4,
-        response_format: { type: "json_object" },
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: "application/json",
+        },
       }),
     });
 
     if (!resp.ok) {
       const text = await resp.text();
       return NextResponse.json(
-        { error: `OpenAI error: ${resp.status}`, details: text.slice(0, 300) },
+        { error: `Gemini error: ${resp.status}`, details: text.slice(0, 400) },
         { status: 502 }
       );
     }
 
     const data = await resp.json();
-    const content = data?.choices?.[0]?.message?.content;
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const content =
+      Array.isArray(parts) && parts.length > 0
+        ? parts.map((p: { text?: string }) => p.text || "").join("")
+        : "";
+
     if (!content) {
-      return NextResponse.json({ error: "No content from model." }, { status: 502 });
+      return NextResponse.json({ error: "No content from Gemini." }, { status: 502 });
     }
 
-    const parsed = JSON.parse(content) as QuizData;
-    // Basic validation
+    const parsed = JSON.parse(extractJson(content)) as QuizData;
     if (!parsed.quizTitle || !Array.isArray(parsed.questions)) {
       return NextResponse.json({ error: "Invalid quiz schema from model." }, { status: 502 });
     }
+    if (parsed.questions.length === 0) {
+      return NextResponse.json({ error: "Model returned no questions." }, { status: 502 });
+    }
+    // Normalize ids and clamp
+    parsed.questions = parsed.questions.map((q, i) => ({
+      ...q,
+      id: i + 1,
+      options: Array.isArray(q.options) ? q.options.slice(0, 4) : q.options,
+      correctAnswerIndex:
+        typeof q.correctAnswerIndex === "number" && q.correctAnswerIndex >= 0 && q.correctAnswerIndex <= 3
+          ? q.correctAnswerIndex
+          : 0,
+      explanation: String(q.explanation || ""),
+      question: String(q.question || ""),
+    }));
+
     return NextResponse.json({ ...parsed, mode: "live" });
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : "Unknown error";

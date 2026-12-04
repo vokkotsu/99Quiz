@@ -8,7 +8,7 @@ Interactive quiz builder for 99 Group teams (Rumah123 / 99.co). Enter a PropTech
 - Quiz player: progress bar, score tracking, instant feedback (correct/wrong), “99 Group Pro-Tip” explanation, next question flow
 - Results: score + badge, review breakdown, copy quiz as Markdown/Slack, create another quiz
 - API route `POST /api/generate-quiz` returns strict JSON for quizzes
-- Demo Mode: if `OPENAI_API_KEY` is not set, a sample quiz is returned (so the app still works)
+- Demo Mode: if no Gemini API key is set, a sample quiz is returned (so the app still works)
 
 ## Tech stack
 
@@ -36,7 +36,8 @@ Copy `.env.example` to `.env.local` and fill in values if you want live AI gener
 cp .env.example .env.local
 ```
 
-- `OPENAI_API_KEY` (optional): enables live quiz generation via the OpenAI API. Without it, the app uses Demo Mode.
+- `GEMINI_API_KEY` (optional): enables live quiz generation via the Gemini API. Without it, the app uses Demo Mode.
+- `GEMINI_MODEL` (optional): model name (default: `gemini-2.0-flash`).
 
 ### Run locally
 
