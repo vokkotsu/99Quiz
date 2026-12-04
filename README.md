@@ -37,7 +37,7 @@ cp .env.example .env.local
 ```
 
 - `GEMINI_API_KEY` (optional): enables live quiz generation via the Gemini API. Without it, the app uses Demo Mode.
-- `GEMINI_MODEL` (optional): model name (default: `gemini-1.5-flash`).
+- `GEMINI_MODEL` (optional): model name (default: `gemini-3.1-flash-lite`).
 
 ### Run locally
 
