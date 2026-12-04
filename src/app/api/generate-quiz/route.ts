@@ -107,10 +107,24 @@ function buildDemoQuiz(topic: string, difficulty: string): QuizData {
 
 function extractJson(text: string): string {
   const trimmed = text.trim();
-  // Try to extract from markdown code block
   const codeBlock = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (codeBlock?.[1]) return codeBlock[1].trim();
   return trimmed;
+}
+
+function shuffleOptionsWithIndex(
+  options: string[],
+  correctIndex: number
+): { options: string[]; correctAnswerIndex: number } {
+  const indexed = options.map((opt, i) => ({ opt, isCorrect: i === correctIndex }));
+  for (let i = indexed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+  }
+  return {
+    options: indexed.map((x) => x.opt),
+    correctAnswerIndex: indexed.findIndex((x) => x.isCorrect),
+  };
 }
 
 export async function POST(request: Request) {
@@ -135,7 +149,12 @@ export async function POST(request: Request) {
       return NextResponse.json({ ...trimmed, mode: "demo" });
     }
 
-    const systemInstruction = `You are a Senior Real Estate & PropTech L&D Trainer at 99 Group (operator of 99.co and Rumah123). Generate practical, scenario-based quiz questions for employees (agents, L&D, team leads). Avoid generic trivia. Focus on practical real estate sales skills, digital marketing, mortgage basics (e.g., KPR in Indonesia context when relevant), or regional market dynamics.`;
+    const systemInstruction = `You are a Senior Real Estate & PropTech L&D Trainer at 99 Group (operator of 99.co and Rumah123). Generate practical, scenario-based quiz questions for employees (agents, L&D, team leads). Avoid generic trivia. Focus on practical real estate sales skills, digital marketing, mortgage basics (e.g., KPR in Indonesia context when relevant), or regional market dynamics.
+
+STRICT RULES (must follow for every question):
+1) Equal option length & detail (anti-length bias): ALL 4 options (A–D) MUST have roughly the same character/word count (within ±15% of each other) and the exact same level of specificity, tone, and grammatical structure. Wrong answers (distractors) must NOT be overly short, generic, or obviously absurd. Every distractor must sound like a plausible, well-reasoned professional strategy or industry concept that an experienced real estate agent might mistakenly choose.
+2) Difficulty calibration (especially "Senior / Market Expert"): For Senior / Market Expert, create nuanced, scenario-based questions where all 4 choices represent realistic actions and only one is optimal based on subtle PropTech, mortgage (KPR), or market/regulatory considerations. Do NOT use "all of the above" or "none of the above".
+3) CRITICAL: Before finalizing each question, verify that the correct answer is NOT the longest option. If it is noticeably longer than the distractors, expand the distractors or tighten the correct answer so all four options look visually balanced.`;
 
     const userPrompt = `Create a quiz with these settings:
 - Topic: ${topic}
@@ -158,7 +177,7 @@ Return ONLY valid JSON (no markdown, no extra text) matching this exact schema:
     }
   ]
 }
-Rules: questions.length must equal the requested number. correctAnswerIndex is 0-3. explanation should be a concise "99 Group Pro-Tip" style note tied to property industry context.`;
+Rules: questions.length must equal the requested number. correctAnswerIndex is 0-3. explanation should be a concise "99 Group Pro-Tip" style note tied to property industry context. All four options must be balanced in length/detail and all distractors must be plausible (no throwaway/absurd wrong answers). For Senior / Market Expert, every option must be a realistic action with only one optimal choice. Do not use "all of the above" or "none of the above".`;
 
     const model = process.env.GEMINI_MODEL || "gemini-3.1-flash-lite";
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -214,6 +233,18 @@ Rules: questions.length must equal the requested number. correctAnswerIndex is 0
       explanation: String(q.explanation || ""),
       question: String(q.question || ""),
     }));
+
+    // Anti-position bias: shuffle options per question and remap correct index
+    parsed.questions = parsed.questions.map((q) => {
+      const opts = Array.isArray(q.options) ? q.options.map((o) => String(o)) : [];
+      if (opts.length !== 4) return q;
+      const shuffled = shuffleOptionsWithIndex(opts, q.correctAnswerIndex);
+      return {
+        ...q,
+        options: shuffled.options,
+        correctAnswerIndex: shuffled.correctAnswerIndex,
+      };
+    });
 
     return NextResponse.json({ ...parsed, mode: "live" });
   } catch (e: unknown) {
