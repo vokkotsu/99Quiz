@@ -128,10 +128,12 @@ export default function QuizContainer() {
       )}
 
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-8 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#1D4ED8] text-white font-bold">
-            99
-          </div>
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-4">
+          <img
+            src="/99-group-wordmark.webp"
+            alt="99 Group"
+            className="h-10 w-auto max-w-[220px] object-contain"
+          />
           <div>
             <h1 className="text-2xl font-semibold tracking-tight text-[#1E293B] sm:text-3xl">
               Employee Quiz Builder
