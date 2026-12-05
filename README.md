@@ -10,6 +10,25 @@ Interactive quiz builder for 99 Group teams (Rumah123 / 99.co). Enter a PropTech
 - API route `POST /api/generate-quiz` returns strict JSON for quizzes
 - Demo Mode: if no Gemini API key is set, a sample quiz is returned (so the app still works)
 
+## How it works
+
+```mermaid
+flowchart TD
+    A[User configures quiz<br/>topic, difficulty, region, count] --> B[QuizContainer]
+    B -->|POST /api/generate-quiz| C[API route<br/>validate request]
+    C --> D[geminiQuizService.generateQuizWithGemini]
+    D --> E{GEMINI_API_KEY set?}
+    E -- No --> F[Build demo quiz<br/>mode: demo]
+    E -- Yes --> G[Call Gemini generateContent]
+    G --> H[Parse, validate & shuffle options]
+    H --> I[Return quiz<br/>mode: live]
+    F --> J[Quiz JSON response]
+    I --> J
+    J --> K[QuizPlayer<br/>answer + instant feedback]
+    K --> L[QuizResults<br/>score, review, copy Markdown]
+    L -->|Create another quiz| A
+```
+
 ## Tech stack
 
 - Next.js (App Router), React, TypeScript
