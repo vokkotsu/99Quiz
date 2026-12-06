@@ -2,6 +2,8 @@
 
 Interactive quiz builder for 99 Group teams (Rumah123 / 99.co). Enter a PropTech/real-estate topic and generate scenario-based multiple-choice quizzes for HR, L&D, or team leads.
 
+**Live app:** https://99quiz.vercel.app/
+
 ## Features
 
 - Quiz config: topic input + quick picks, number of questions (3/5/10), difficulty (Junior/Intermediate/Senior), region focus (Indonesia SG/General)
